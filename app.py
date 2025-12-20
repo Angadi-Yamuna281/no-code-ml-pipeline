@@ -1,135 +1,170 @@
 import streamlit as st
-import pandas as pd
-import numpy as np
-from sklearn.preprocessing import StandardScaler, MinMaxScaler, LabelEncoder
 from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import accuracy_score, confusion_matrix
-import seaborn as sns
-import matplotlib.pyplot as plt
 
-# -------------------------------
+from core.data_loader import load_dataset
+from core.target_detection import detect_target_column
+from core.preprocessing import encode_target, scale_features
+from core.model_factory import get_model
+from core.evaluation import evaluate_model
+
+
+# --------------------------------------------------
 # Page Configuration
-# -------------------------------
-st.set_page_config(page_title="No-Code Machine Learning / No-Code Builder", layout="wide")
+# --------------------------------------------------
+st.set_page_config(
+    page_title="No-Code Machine Learning / No-Code Builder",
+    layout="wide"
+)
+
 st.title("🛠 No-Code Machine Learning / No-Code Builder")
 
-# -------------------------------
-# Upload Dataset
-# -------------------------------
-uploaded_file = st.file_uploader("Upload your CSV dataset", type=["csv"])
-if uploaded_file is not None:
-    df = pd.read_csv(uploaded_file)
-    st.success("File uploaded successfully!")
 
-    # -------------------------------
-    # Show Dataset Summary
-    # -------------------------------
-    st.subheader("Dataset Summary")
+# --------------------------------------------------
+# Upload Dataset
+# --------------------------------------------------
+uploaded_file = st.file_uploader("Upload CSV Dataset", type=["csv"])
+
+if uploaded_file:
+
+    # --------------------------------------------------
+    # Load Dataset
+    # --------------------------------------------------
+    df = load_dataset(uploaded_file)
+
+    # --------------------------------------------------
+    # Dataset Summary
+    # --------------------------------------------------
+    st.subheader("📊 Dataset Summary")
     st.write(df.head())
     st.write("Shape:", df.shape)
-    st.write("Columns:", df.columns.tolist())
-    st.write("Missing Values:\n", df.isnull().sum())
+    st.write("Missing Values:")
+    st.write(df.isnull().sum())
 
-    # -------------------------------
-    # Improved Auto Target Detection
-    # -------------------------------
-    def detect_target_column(df):
-        """
-        Automatically detect target column in the dataset.
-        Heuristics:
-        1. Prefer categorical or low-unique columns (less than 20 unique values)
-        2. Avoid ID-like columns (containing 'id')
-        3. If multiple candidates, pick the one with highest correlation to numeric features
-        """
-        # Candidate categorical / low-unique columns
-        candidate_cols = [col for col in df.columns if df[col].nunique() < 20]
-        candidate_cols = [col for col in candidate_cols if not col.lower().startswith('id')]
-
-        # If only one candidate, return it
-        if len(candidate_cols) == 1:
-            return candidate_cols[0], candidate_cols
-
-        # Multiple candidates – pick the one with most correlation with numeric features
-        numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-        if numeric_cols and candidate_cols:
-            corr_scores = {}
-            for col in candidate_cols:
-                corr_sum = df[numeric_cols].corrwith(pd.factorize(df[col])[0]).abs().sum()
-                corr_scores[col] = corr_sum
-            target_col = max(corr_scores, key=corr_scores.get)
-            return target_col, candidate_cols
-
-        # Fallback – no clear target
-        return None, candidate_cols
+    # --------------------------------------------------
+    # Target Detection
+    # --------------------------------------------------
+    st.subheader("🎯 Target Column")
 
     target_col, candidates = detect_target_column(df)
 
     if target_col:
-        st.subheader("Auto-detected Target Column")
-        st.write(f"Detected Target: **{target_col}**")
+        st.success(f"Auto-detected target column: **{target_col}**")
         if len(candidates) > 1:
-            st.write("Other possible candidates:", candidates)
+            st.info(f"Other possible targets: {candidates}")
     else:
-        st.warning("No clear target column detected. Please select manually.")
-        target_col = st.selectbox("Select target column", df.columns)
+        st.warning("Could not auto-detect target column")
+        target_col = st.selectbox("Select target column manually", df.columns)
 
-    # -------------------------------
+    # --------------------------------------------------
+    # Feature / Target Split
+    # --------------------------------------------------
+    X = df.drop(columns=[target_col])
+    y = encode_target(df[target_col])
+
+    num_classes = len(set(y))
+
+    # --------------------------------------------------
     # Preprocessing
-    # -------------------------------
-    st.subheader("Preprocessing Options")
+    # --------------------------------------------------
+    st.subheader("⚙ Preprocessing")
 
-    features = df.drop(columns=[target_col])
-    target = df[target_col]
+    scale_option = st.selectbox(
+        "Feature Scaling",
+        ["None", "Standardization", "Normalization"]
+    )
 
-    # Encode categorical target if needed
-    if target.dtype == 'object':
-        le = LabelEncoder()
-        target = le.fit_transform(target)
+    X = scale_features(X, scale_option)
 
-    scaling_option = st.selectbox("Select feature scaling", ["None", "Standardization", "Normalization"])
-
-    if scaling_option != "None":
-        numeric_features = features.select_dtypes(include=[np.number])
-        if scaling_option == "Standardization":
-            scaler = StandardScaler()
-        else:
-            scaler = MinMaxScaler()
-        features[numeric_features.columns] = scaler.fit_transform(numeric_features)
-        st.write(f"{scaling_option} applied to numeric features.")
-
-    # -------------------------------
+    # --------------------------------------------------
     # Train-Test Split
-    # -------------------------------
-    st.subheader("Train-Test Split")
-    test_size = st.slider("Select test data ratio", 0.1, 0.5, 0.2, 0.05)
-    X_train, X_test, y_train, y_test = train_test_split(features, target, test_size=test_size, random_state=42)
-    st.write(f"Training set: {X_train.shape}, Testing set: {X_test.shape}")
+    # --------------------------------------------------
+    st.subheader("🔀 Train-Test Split")
 
-    # -------------------------------
+    test_size = st.slider(
+        "Test Data Ratio",
+        0.1, 0.5, 0.2, 0.05
+    )
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=test_size,
+        random_state=42
+    )
+
+    st.write(
+        f"Training Samples: {X_train.shape[0]} | "
+        f"Testing Samples: {X_test.shape[0]}"
+    )
+
+    # --------------------------------------------------
     # Model Selection
-    # -------------------------------
-    st.subheader("Model Selection")
-    model_choice = st.selectbox("Choose Model", ["Logistic Regression", "Decision Tree"])
+    # --------------------------------------------------
+    st.subheader("🤖 Model Selection")
+
+    model_name = st.selectbox(
+        "Choose Model",
+        ["Logistic Regression", "Decision Tree"]
+    )
+
+    # --------------------------------------------------
+    # Model Hyperparameters
+    # --------------------------------------------------
+    st.subheader("🎛 Model Hyperparameters")
+
+    model_params = {}
+
+    # -------- Logistic Regression --------
+    if model_name == "Logistic Regression":
+
+        model_params["C"] = st.slider(
+            "Regularization Strength (C)",
+            0.01, 10.0, 1.0, 0.01
+        )
+
+        if num_classes > 2:
+            st.info(
+                f"Multiclass classification detected ({num_classes} classes). "
+                "Using compatible solvers only."
+            )
+            solver_options = ["lbfgs", "saga"]   # ✅ multiclass-safe
+        else:
+            solver_options = ["lbfgs", "liblinear", "saga"]
+
+        model_params["solver"] = st.selectbox(
+            "Solver",
+            solver_options
+        )
+
+        model_params["max_iter"] = st.slider(
+            "Max Iterations",
+            100, 3000, 1000, 100
+        )
+
+    # -------- Decision Tree --------
+    elif model_name == "Decision Tree":
+
+        model_params["max_depth"] = st.slider(
+            "Max Depth",
+            1, 30, 5
+        )
+
+        model_params["min_samples_split"] = st.slider(
+            "Min Samples Split",
+            2, 20, 2
+        )
+
+        model_params["criterion"] = st.selectbox(
+            "Criterion",
+            ["gini", "entropy", "log_loss"]
+        )
+
+    # --------------------------------------------------
+    # Train Model
+    # --------------------------------------------------
+    st.subheader("🚀 Train Model")
 
     if st.button("Train Model"):
-        if model_choice == "Logistic Regression":
-            model = LogisticRegression(max_iter=1000)
-        else:
-            model = DecisionTreeClassifier()
-
-        # Train
+        model = get_model(model_name, model_params)
         model.fit(X_train, y_train)
-        y_pred = model.predict(X_test)
-        acc = accuracy_score(y_test, y_pred)
-        st.success(f"Model trained! Accuracy: {acc:.2f}")
-
-        # Confusion Matrix Visualization
-        cm = confusion_matrix(y_test, y_pred)
-        st.subheader("Confusion Matrix")
-        plt.figure(figsize=(6, 4))
-        sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
-        plt.xlabel("Predicted")
-        plt.ylabel("Actual")
-        st.pyplot(plt)
+        evaluate_model(model, X_test, y_test)
