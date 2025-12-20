@@ -1,10 +1,8 @@
 import streamlit as st
 
-def load_css(path: str):
-    with open(path) as f:
-        css = f.read()
-
-    st.markdown(
-        f"<style>{css}</style>",
-        unsafe_allow_html=True
-    )
+def load_css(css_file):
+    with open(css_file, encoding="utf-8") as f:
+        st.markdown(
+            f"<style>{f.read()}</style>",
+            unsafe_allow_html=True
+        )

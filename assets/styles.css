@@ -1,59 +1,69 @@
-/* App background */
-.stApp {
-    background-color: #0f172a; /* dark slate */
-    color: #e5e7eb;
-    font-family: "Segoe UI", sans-serif;
+/* 🌈 Kid-friendly playful UI */
+
+/* ---------- Global ---------- */
+body {
+    background: linear-gradient(135deg, #fdf2f8, #eef2ff);
+    font-family: "Comic Sans MS", "Segoe UI", sans-serif;
 }
 
-/* Main title */
+/* Remove Streamlit padding */
+.block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+}
+
+/* ---------- Headers ---------- */
 h1 {
-    color: #38bdf8;
-    font-weight: 700;
+    color: #4f46e5;
+    font-weight: 800;
 }
 
-/* Section headers */
-h2, h3 {
-    color: #22c55e;
+h2 {
+    color: #ec4899;
 }
 
-/* Buttons */
+h3 {
+    color: #6366f1;
+}
+
+/* ---------- Cards ---------- */
+.card {
+    background: white;
+    padding: 1.3rem;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    margin-bottom: 1.2rem;
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}
+
+/* ---------- Buttons ---------- */
 .stButton > button {
-    background: linear-gradient(90deg, #38bdf8, #22c55e);
-    color: black;
-    border-radius: 10px;
-    padding: 0.5em 1.5em;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: white;
+    border-radius: 12px;
+    padding: 0.7rem 1.4rem;
+    font-weight: 700;
     border: none;
-    font-weight: 600;
+    font-size: 1rem;
 }
 
 .stButton > button:hover {
-    transform: scale(1.05);
-    transition: 0.2s ease-in-out;
+    opacity: 0.9;
 }
 
-/* Metrics */
-[data-testid="metric-container"] {
-    background-color: #020617;
-    border-radius: 12px;
-    padding: 15px;
-    border: 1px solid #1e293b;
+/* ---------- File uploader ---------- */
+section[data-testid="stFileUploader"] {
+    border: 3px dashed #a5b4fc;
+    padding: 1.4rem;
+    border-radius: 14px;
+    background-color: #eef2ff;
 }
 
-/* Sidebar */
-section[data-testid="stSidebar"] {
-    background-color: #020617;
-    border-right: 1px solid #1e293b;
-}
-
-/* File uploader */
-.stFileUploader {
-    background-color: #020617;
-    padding: 10px;
-    border-radius: 10px;
-}
-
-/* Dataframe */
-.stDataFrame {
-    border-radius: 10px;
-    overflow: hidden;
+/* ---------- Alerts ---------- */
+.stAlert {
+    border-radius: 14px;
 }
