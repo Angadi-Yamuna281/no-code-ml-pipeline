@@ -7,6 +7,10 @@ from core.preprocessing import encode_target, scale_features
 from core.model_factory import get_model
 from core.evaluation import evaluate_model
 
+from utils.ui_helpers import load_css
+
+# Load CSS
+load_css("assets/styles.css")
 
 # --------------------------------------------------
 # Page Configuration

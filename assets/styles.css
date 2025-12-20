@@ -1,0 +1,59 @@
+/* App background */
+.stApp {
+    background-color: #0f172a; /* dark slate */
+    color: #e5e7eb;
+    font-family: "Segoe UI", sans-serif;
+}
+
+/* Main title */
+h1 {
+    color: #38bdf8;
+    font-weight: 700;
+}
+
+/* Section headers */
+h2, h3 {
+    color: #22c55e;
+}
+
+/* Buttons */
+.stButton > button {
+    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    color: black;
+    border-radius: 10px;
+    padding: 0.5em 1.5em;
+    border: none;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    transform: scale(1.05);
+    transition: 0.2s ease-in-out;
+}
+
+/* Metrics */
+[data-testid="metric-container"] {
+    background-color: #020617;
+    border-radius: 12px;
+    padding: 15px;
+    border: 1px solid #1e293b;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background-color: #020617;
+    border-right: 1px solid #1e293b;
+}
+
+/* File uploader */
+.stFileUploader {
+    background-color: #020617;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+/* Dataframe */
+.stDataFrame {
+    border-radius: 10px;
+    overflow: hidden;
+}
